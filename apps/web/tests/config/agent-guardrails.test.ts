@@ -159,6 +159,39 @@ describe("secrets are not readable, and the templates are", () => {
   });
 });
 
+describe("the production read credential is used only through pnpm db:read", () => {
+  // The Keychain entry holds a production connection string. `pnpm db:read`
+  // uses it without printing it (scripts/db-read.mjs); every other way of
+  // reaching it would put it in the session's context.
+  it.each([
+    "security find-generic-password -s spiralclass-db-read -w",
+    "security find-generic-password -s anything-else -w",
+    "security find-internet-password -s example.com -g",
+    "security dump-keychain -d",
+    "ls && security export -k login.keychain",
+    // A read-only command does not launder a substitution inside it.
+    "cat <(security find-generic-password -s x -w)",
+    "echo $(security find-generic-password -s x -w)",
+    "echo `security find-generic-password -s x -w`",
+    // Naming the entry from a script is the way around the subcommand rule.
+    "node -e \"require('child_process').execFileSync('/usr/bin/sec' + 'urity', ['find-generic-password', '-s', 'spiralclass-db-read', '-w'])\"",
+  ])("blocks %s", (command) => {
+    expect(blocks(command).blocked, command).toBe(true);
+  });
+
+  it.each([
+    'pnpm db:read "select locale from teachers"',
+    "pnpm db:read --file /tmp/q.sql --max-rows 20",
+    // Searching for the name reveals nothing, and a commit may describe it.
+    "grep -rn spiralclass-db-read docs/",
+    "git commit -F - <<'MSG'\nThe spiralclass-db-read entry, read by security find-generic-password\nMSG",
+    "security list-keychains",
+  ])("allows %s", (command) => {
+    const { blocked, reason } = blocks(command);
+    expect(blocked, `${command} — ${reason}`).toBe(false);
+  });
+});
+
 describe("it does not block ordinary work", () => {
   it.each([
     "pnpm test",

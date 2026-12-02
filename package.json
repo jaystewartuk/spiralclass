@@ -13,6 +13,7 @@
     "dev": "pnpm --filter spiralclass-web dev",
     "db:dev:up": "pnpm --filter spiralclass-web db:dev:up",
     "db:dev:down": "pnpm --filter spiralclass-web db:dev:down",
+    "db:read": "node apps/web/scripts/db-read.mjs",
     "build": "node scripts/turbo.mjs run build",
     "start": "pnpm --filter spiralclass-web start",
     "lint": "node scripts/turbo.mjs run lint",

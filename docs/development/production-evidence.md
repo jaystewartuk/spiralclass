@@ -10,7 +10,7 @@ hypothesis, and the report should say which of the two it is.
 | Is anyone real using it?         | PostHog                      | person property `is_test_account` not true  |
 | What did the server log?         | Cloud Logging, service `web` | `jsonPayload.level`, `jsonPayload.surface`  |
 | Does every public page answer?   | `pnpm local synthetic`       | none; it probes production's public surface |
-| What is in the database?         | Operator only (`psql`)       | the queries in INCIDENT_RESPONSE §6         |
+| What is in the database?         | `pnpm db:read`               | the columns the read role is granted        |
 
 The repository is public, so this page names tools and filters, never project,
 organisation or account identifiers. Ask the operator for those.
@@ -25,8 +25,9 @@ organisation or account identifiers. Ask the operator for those.
   `list`) is allowed in a session; writing is denied (CLAUDE.md). If the
   credentials have expired, `gcloud` says `invalid_grant`. Report that, because
   re-authenticating is the operator's step.
-- **The production database** is the operator's. Its credential is not in a
-  session's environment, and nothing here should put it there.
+- **The production database** is read through `pnpm db:read`, and only
+  that way (below). Every other credential for it is the operator's, and none
+  is in a session's environment.
 
 ## Errors: Sentry
 
@@ -95,6 +96,62 @@ gcloud logging read \
   caller set it.
 - Logs also show what Sentry does not: info lines, cold starts, and a process
   that stopped answering without throwing.
+
+## The database: `pnpm db:read`
+
+A teacher's report usually turns on what her row says, which no log records.
+`pnpm db:read` runs one read-only statement against production as `claude_ro`,
+a role that can read a list of columns and nothing else:
+
+```bash
+pnpm db:read "select locale, locale_chosen_at, target_language from teachers where not test_account"
+pnpm db:read --file query.sql --max-rows 50
+```
+
+It prints the rows as JSON. What it refuses, and why, is at the top of
+`apps/web/scripts/db-read.mjs`: it runs only as that role, only after checking
+the role cannot write or belong to another role, one statement at a time,
+inside a read-only transaction it rolls back.
+
+**What the role can read** is `apps/web/scripts/db-read-grants.sql`: language
+and locale settings, ids, dates and statuses of teachers, students, pairings and
+classes, and what the AI wrote a teacher (an insight's summary, not the
+evidence that quotes the student). It cannot read names, emails, phone numbers,
+tokens, transcripts, notes or messages. Whatever a session reads goes through
+the model provider's API, so that boundary is deliberate, and
+`apps/web/tests/config/db-read.test.ts` fails a grant that crosses it. A column
+the session needs is added in a pull request that says why.
+
+**The credential** is a connection string in the operator's macOS Keychain,
+under the entry `spiralclass-db-read`. The script reads it and never prints it,
+and the Bash guard blocks every other way a session could read it
+(`.claude/hooks/guard-bash.sh`). It is in no file, no environment and no CI
+secret.
+
+### Setting it up (operator, once)
+
+1. In the Neon SQL editor, as the owner, create the role with a generated
+   password (`openssl rand -hex 24`). Create it **in SQL**: a role made in
+   Neon's console joins `neon_superuser`, which reads every column, and the
+   script refuses to run as one.
+
+   ```sql
+   CREATE ROLE claude_ro LOGIN PASSWORD '<generated>';
+   ```
+
+2. Run all of `apps/web/scripts/db-read-grants.sql` there.
+3. Store the direct (not pooled) connection string in the Keychain:
+
+   ```bash
+   security add-generic-password -a "$USER" -s spiralclass-db-read -w \
+     'postgresql://claude_ro:<generated>@<direct host>/<database>?sslmode=require'
+   ```
+
+4. `pnpm db:read "select count(*) from teachers"` answers with one row.
+
+After a grants change merges, run the new `GRANT` line, or the whole file again.
+To withdraw access, `DROP ROLE claude_ro;` in Neon and
+`security delete-generic-password -s spiralclass-db-read`.
 
 ## After a deploy
 

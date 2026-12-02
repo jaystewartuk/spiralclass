@@ -94,12 +94,39 @@ if [[ "$command_line" =~ (config/env/[^[:space:]]*\.local\.env|/\.env($|[[:space
 config/env/*.env, and the *.example files under infra/."
 fi
 
+# ── Keychain secrets ─────────────────────────────────────────────────────────
+# Also before the read-only exemption, for the same reason. The production read
+# role's connection string lives in the Keychain entry `spiralclass-db-read`,
+# and `pnpm db:read` is the one way a session uses it: that wrapper checks the
+# role can only read and never prints the string (docs/development/
+# production-evidence.md). Printing a Keychain secret would put it in the
+# session's context, so no command may: not the `security` subcommands that
+# reveal one, and not anything that names the entry, which is how a script
+# written to get around the first would have to find it. The `security` rule
+# sits above the read-only exemption because `cat <(security ...)` starts with
+# a `cat`; the name rule sits below it (search for KEYCHAIN_ENTRY), because
+# `grep -rn` for the name reveals nothing. Both match outside heredoc bodies,
+# so a commit message may still mention them.
+keychain_block() {
+  block "That reads a Keychain secret into the session." \
+    "Query production through 'pnpm db:read', which uses the read role's credential without
+showing it. Anything else in the Keychain is the operator's."
+}
+if [[ "$command_only" =~ (^|[[:space:]\&|\;\(\`])security[[:space:]]+(find-generic-password|find-internet-password|dump-keychain|export) ]]; then
+  keychain_block
+fi
+
 # A command that only READS is never blocked for what it happens to CONTAIN.
 # This is what keeps `grep -rn "pnpm promote" docs/` working — a session asking a
 # question about the deploy path is not deploying, and a guard that cannot tell
 # the difference is one people learn to work around.
 if [[ "$command_line" =~ ^[[:space:]]*(grep|rg|ag|cat|head|tail|less|wc|find|ls|file|git[[:space:]]+grep)[[:space:]] ]]; then
   exit 0
+fi
+
+# KEYCHAIN_ENTRY — see "Keychain secrets" above.
+if [[ "$command_only" == *spiralclass-db-read* ]]; then
+  keychain_block
 fi
 
 # ── The gate bypasses ────────────────────────────────────────────────────────
