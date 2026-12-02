@@ -31,6 +31,10 @@ overrides:
   # All dev-toolchain-only transitive deps (eslint/expo-cli), with a real
   # patched line available — bumped rather than added to ignoreGhsas below,
   # per that list's own "no available fix path" criterion.
+  # 2026-12-01: the 1.x line gets its own patched release, so it is pinned in
+  # place like the 2.x line below. Reached through eslint-config-next >
+  # eslint-plugin-import > minimatch@3, which requires 1.x's CJS export.
+  brace-expansion@<1.1.22: "1.1.22" # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr
   brace-expansion@>=3.0.0 <5.0.11: "5.0.11" # GHSA-3jxr-9vmj-r5cp, GHSA-rgw5-rvv9-x895, GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7
   js-yaml@>=4.0.0 <4.3.0: ">=4.3.0" # GHSA-52cp-r559-cp3m
   "eslint>js-yaml": "5.2.2" # GHSA-pm4m-ph32-ghv5
@@ -67,8 +71,11 @@ overrides:
   # patched release at all - see auditConfig.ignoreGhsas below.
   "@better-auth/core>zod": "4.6.7" # GHSA-mrhx-c7xc-m3w5
   "better-auth>zod": "4.6.7" # GHSA-mrhx-c7xc-m3w5
-  ws@>=8.0.0 <8.21.0: "8.21.1" # GHSA-96hv-2xvq-fx4p
-  ws@>=7.0.0 <7.5.11: "7.5.13" # GHSA-96hv-2xvq-fx4p
+  # Widened 2026-12-01: GHSA-37g9-w4hg-h9qr (high, pong-flood memory
+  # exhaustion) reaches both pins this block had installed, 8.21.1 and 7.5.13.
+  # Reached only through livekit-activity-cli > ink.
+  ws@>=8.0.0 <8.23.0: "8.23.0" # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr
+  ws@>=7.0.0 <7.5.14: "7.5.14" # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr
   vite@<=6.4.3: "6.4.4" # GHSA-fx2h-pf6j-xcff, GHSA-587h-7wmj-h5pm (better-auth's optional vitest peer chain)
   # 2026-07-21 high-severity audit sweep: transitive-only findings, no direct
   # workspace dependency involved — same fix mechanism as the 2026-07-20 sweep.
@@ -110,7 +117,11 @@ overrides:
   # Drop this once @prisma/config ships a patched effect.
   effect@<3.22.1: "3.22.4" # GHSA-7589-6fvf-x4pw
   # 2026-07-24 dependency maintenance pass overrides
-  cross-spawn@>=7.0.0 <7.0.5: "7.0.5" # GHSA-3xgq-45jj-v275
+  # Widened 2026-12-01, <7.0.5 -> <7.1.2: GHSA-ghv9-86vm-4v8m (critical) reaches
+  # <7.1.0, so the 7.0.5 this pin installed became the vulnerable version. 7.1.2
+  # is the newest 7.x and past the release-age floor. Reached only through the
+  # Prisma CLI chain (prisma > @prisma/dev > foreground-child).
+  cross-spawn@>=7.0.0 <7.1.2: "7.1.2" # GHSA-3xgq-45jj-v275, GHSA-ghv9-86vm-4v8m
   tmp@<0.2.7: "0.2.7" # GHSA-52f5-9888-hmc6, GHSA-ph9p-34f9-6g65, GHSA-7c78-jf6q-g5cm
   uuid@<11.1.1: "11.1.1" # GHSA-w5hq-g745-h8pq
   "@babel/core@<=7.29.0": "7.29.6" # GHSA-4x5r-pxfx-6jf8

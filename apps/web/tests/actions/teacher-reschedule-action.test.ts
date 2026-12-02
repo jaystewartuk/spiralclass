@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Teacher "change date and time". The transaction lives in applyReschedule
 // (covered in tests/cancellation/reschedule-handler.test.ts); this pins the
@@ -76,6 +76,19 @@ const { rescheduleBookingAsTeacher } = await import("@/app/actions/teacher-resch
 const BK = "11111111-1111-4111-8111-111111111111";
 const FUTURE = "2027-01-01T15:00:00.000Z";
 const CURRENT_START = new Date("2026-12-01T15:00:00Z");
+
+// Every date above is fixed, and the action compares them with the clock
+// ("past-slot", the package window). Unpinned, this file failed the day its
+// class started: CURRENT_START became the past on 2026-12-01 and "same-slot"
+// was answered "past-slot". Pin the clock before every date in it.
+const NOW = new Date("2026-11-01T12:00:00Z");
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 function fd(over: Record<string, string> = {}): FormData {
   const f = new FormData();
