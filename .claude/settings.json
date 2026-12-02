@@ -48,7 +48,8 @@
       "Bash(pnpm local:status)",
       "Bash(node scripts/readme-counts.mjs:*)",
       "Bash(node scripts/check-leaks.mjs:*)",
-      "Bash(pnpm issue:check:*)"
+      "Bash(pnpm issue:check:*)",
+      "Bash(pnpm db:read:*)"
     ],
     "deny": [
       "Bash(pnpm promote:*)",

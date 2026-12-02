@@ -75,7 +75,9 @@ reads it from `LIVEKIT_ORIGIN_IP` and exits rather than guess.
 
 - No Stripe secret or restricted key, in either mode.
 - No webhook signing secret.
-- No database connection string for any deployed environment.
+- No database connection string for any deployed environment. The production
+  read role's grants are here (`apps/web/scripts/db-read-grants.sql`); its
+  credential is in the operator's Keychain, and only `pnpm db:read` uses it.
 - No private key material of any kind.
 - No cloud provider access keys — AWS, Cloudflare, Oracle, Hetzner or otherwise.
 - No `.env`, `.env.local`, `.env.production` or equivalent. Only `.example`
