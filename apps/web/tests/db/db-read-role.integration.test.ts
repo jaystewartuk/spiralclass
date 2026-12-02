@@ -77,6 +77,29 @@ describeIntegration("the db:read role, in Postgres", () => {
     ).resolves.toBeInstanceOf(Array);
   });
 
+  it("prints a time the same whatever zone the machine is in", async () => {
+    // The regression: in Mexico a stored 01:48 was printed as 07:48Z.
+    const before = process.env.TZ;
+    process.env.TZ = "America/Mexico_City";
+    try {
+      expect(new Date(2026, 10, 13).getTimezoneOffset()).toBe(360);
+      await expect(
+        read(
+          "select timestamp '2026-11-13 01:48:28.575' as zoneless, date '2026-11-13' as day, timestamptz '2026-11-13 01:48:28.575+00' as zoned",
+        ),
+      ).resolves.toEqual([
+        {
+          zoneless: "2026-11-13 01:48:28.575",
+          day: "2026-11-13",
+          zoned: "2026-11-13T01:48:28.575Z",
+        },
+      ]);
+    } finally {
+      if (before === undefined) delete process.env.TZ;
+      else process.env.TZ = before;
+    }
+  });
+
   it.each([
     ["a column it is not granted", "select email from teachers"],
     ["every column", "select * from students"],

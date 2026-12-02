@@ -12,6 +12,7 @@ import {
   assertReadRoleUrl,
   parseArgs,
   privilegeProblems,
+  rawTimeTypes,
   readConnectionString,
   runQuery,
 } from "../../scripts/db-read.mjs";
@@ -144,6 +145,22 @@ describe("privilegeProblems", () => {
 
   it("refuses when the role cannot be found", () => {
     expect(privilegeProblems(undefined)).not.toEqual([]);
+  });
+});
+
+describe("rawTimeTypes", () => {
+  const base = { getTypeParser: vi.fn(() => () => "parsed by pg") };
+  const parse = (oid: number, value: string) =>
+    (rawTimeTypes(base).getTypeParser(oid, "text") as (v: string) => unknown)(value);
+
+  it("leaves a value that has no time zone exactly as stored", () => {
+    expect(parse(1114, "2026-11-13 01:48:28.575")).toBe("2026-11-13 01:48:28.575");
+    expect(parse(1082, "2026-11-13")).toBe("2026-11-13");
+  });
+
+  it("leaves every other type to pg, timestamptz included", () => {
+    expect(parse(1184, "2026-11-13 01:48:28+00")).toBe("parsed by pg");
+    expect(base.getTypeParser).toHaveBeenCalledWith(1184, "text");
   });
 });
 
