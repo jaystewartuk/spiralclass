@@ -16,6 +16,9 @@ export function parseArgs(argv: string[]): {
 export function readConnectionString(run?: typeof execFileSync): string;
 export function assertReadRoleUrl(url: string): void;
 export function privilegeProblems(row: Record<string, unknown> | undefined): string[];
+export function rawTimeTypes(base: { getTypeParser: (oid: number, format?: string) => unknown }): {
+  getTypeParser: (oid: number, format?: string) => unknown;
+};
 export function runQuery(options: {
   sql: string;
   maxRows: number;

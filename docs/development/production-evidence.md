@@ -108,7 +108,9 @@ pnpm db:read "select locale, locale_chosen_at, target_language from teachers whe
 pnpm db:read --file query.sql --max-rows 50
 ```
 
-It prints the rows as JSON. What it refuses, and why, is at the top of
+It prints the rows as JSON. A time ending in `Z` is UTC. A time with no zone is
+printed as stored, and the app stores UTC, so search the logs for it as UTC.
+What it refuses, and why, is at the top of
 `apps/web/scripts/db-read.mjs`: it runs only as that role, only after checking
 the role cannot write or belong to another role, one statement at a time,
 inside a read-only transaction it rolls back.

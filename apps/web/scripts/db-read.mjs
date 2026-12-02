@@ -21,6 +21,8 @@
 //     statement timeout. The extended protocol refuses a second statement, so
 //     `select 1; commit; ...` cannot step outside the transaction.
 //   * At most --max-rows rows are printed (default 200).
+//   * A date or a timestamp without a time zone is printed as Postgres stores
+//     it. See rawTimeTypes below for the wrong answer this prevents.
 //
 // Types: db-read.d.mts. Tests: tests/config/db-read.test.ts.
 
@@ -142,6 +144,28 @@ export function privilegeProblems(row) {
   return problems;
 }
 
+// date, date[], timestamp, timestamp[]: the types that carry no time zone.
+const ZONELESS_OIDS = new Set([1082, 1182, 1114, 1115]);
+
+/**
+ * node-postgres turns these into a Date by assuming the MACHINE's time zone,
+ * and JSON then prints that as UTC. On a laptop in Mexico a stored 01:48 came
+ * out as 07:48Z, the logs were searched six hours late, and an ordinary click
+ * was reported as a possible break-in. Prisma's columns hold UTC, but a query
+ * can also return `x at time zone '...'`, so no zone is right for every value:
+ * print the text as stored and add none.
+ * @param {{ getTypeParser: (oid: number, format?: string) => unknown }} base
+ */
+export function rawTimeTypes(base) {
+  return {
+    /** @param {number} oid @param {string} [format] */
+    getTypeParser: (oid, format) =>
+      ZONELESS_OIDS.has(oid)
+        ? (/** @type {string} */ value) => value
+        : base.getTypeParser(oid, format),
+  };
+}
+
 /**
  * @param {{ sql: string, maxRows: number, connectionString: string,
  *   Client?: new (config: object) => any, out?: (s: string) => void,
@@ -150,8 +174,13 @@ export function privilegeProblems(row) {
 export async function runQuery({ sql, maxRows, connectionString, Client, out, err }) {
   const write = out ?? ((s) => process.stdout.write(s));
   const note = err ?? ((s) => process.stderr.write(s));
-  const PgClient = Client ?? (await import("pg")).default.Client;
-  const client = new PgClient({ connectionString, application_name: "spiralclass-db-read" });
+  const pg = (await import("pg")).default;
+  const PgClient = Client ?? pg.Client;
+  const client = new PgClient({
+    connectionString,
+    application_name: "spiralclass-db-read",
+    types: rawTimeTypes(pg.types),
+  });
   await client.connect();
   try {
     const check = await client.query(PRIVILEGE_CHECK_SQL);
