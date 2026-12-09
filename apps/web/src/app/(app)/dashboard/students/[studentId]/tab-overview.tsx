@@ -3,12 +3,18 @@ import type { Teacher } from "@prisma/client";
 import { ArrowRight, CalendarClock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CallCta } from "@/components/call-cta";
 import { prisma } from "@/lib/prisma";
-import { formatZonedDateTime, getDualZoneTime, timezoneCityLabel } from "@/lib/date-display";
+import {
+  formatZonedDate,
+  formatZonedDateTime,
+  getDualZoneTime,
+  timezoneCityLabel,
+} from "@/lib/date-display";
 import { bookingStatusMeta } from "@/lib/booking/status-display";
 import { profileSchema } from "@/lib/lesson-notes/profile";
+import { classNotesFor } from "@/lib/lesson-notes/class-notes";
 import { classesHref } from "@/lib/classes-list";
 import { skillLabel } from "@/lib/lesson-notes/skills";
 import type { AppLocale, TFunction } from "@/lib/i18n-translate";
@@ -197,7 +203,7 @@ export async function OverviewTab({
   levelLabel: string | null;
   liveBookingId: string | null;
 }) {
-  const [upcoming, past, notes, learningProfile] = await Promise.all([
+  const [upcoming, past, notes, learningProfile, classNotes] = await Promise.all([
     prisma.booking.findMany({
       where: {
         teacherId: teacher.id,
@@ -226,6 +232,7 @@ export async function OverviewTab({
       where: { teacherId_studentId: { teacherId: teacher.id, studentId } },
       select: { profile: true },
     }),
+    classNotesFor(prisma, teacher.id, studentId),
   ]);
 
   const noteViews: StudentNoteView[] = notes.map((n) => ({
@@ -370,6 +377,42 @@ export async function OverviewTab({
           </CardHeader>
           <CardContent>
             <StudentNotes studentId={studentId} notes={noteViews} />
+          </CardContent>
+        </Card>
+
+        {/* What she typed with Quick note during a call. It is stored as a
+            focus area of hers, which the learning profile only counts, so
+            without this list she had no page that showed her own words again
+            (lib/lesson-notes/class-notes.ts). */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg" as="h2">
+              {t("web.dashboard.students.classNotes.title")}
+            </CardTitle>
+            <CardDescription>{t("web.dashboard.students.classNotes.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {classNotes.length === 0 ? (
+              <p className="px-6 pb-6 text-sm text-muted-foreground">
+                {t("web.dashboard.students.classNotes.empty")}
+              </p>
+            ) : (
+              <ul className="divide-y border-t">
+                {classNotes.map((note) => (
+                  <li key={note.id}>
+                    <Link
+                      href={`/dashboard/classes/${note.bookingId}`}
+                      className="block min-h-11 px-4 py-3 transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset lg:px-6"
+                    >
+                      <span className="block text-sm text-muted-foreground">
+                        {formatZonedDate(note.classStart, teacher.timezone, locale)}
+                      </span>
+                      <span className="block text-sm break-words">{note.summary}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       </aside>

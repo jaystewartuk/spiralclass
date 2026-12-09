@@ -26,6 +26,7 @@ vi.mock("@/lib/prisma", () => ({
     },
     studentNote: { findMany: async () => [] },
     studentLearningProfile: { findUnique: async () => null },
+    lessonInsight: { findMany: async () => [] },
   },
 }));
 vi.mock("@/app/(app)/dashboard/students/[studentId]/student-notes-form", () => ({

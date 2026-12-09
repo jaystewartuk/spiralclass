@@ -625,7 +625,8 @@ export const en = {
   "call.quickNotePlaceholder": "e.g. practise the subjunctive",
   "call.quickNoteSkill": "Skill (optional)",
   "call.quickNoteSave": "Save note",
-  "call.quickNoteSaved": "Saved to this student's focus areas.",
+  "call.quickNoteSaved":
+    "Saved. You'll find it on this student's page, under “Notes from your classes”.",
   "call.quickNoteError": "Couldn't save the note. Please try again.",
   "call.quickNoteClose": "Close",
   "call.captionsOn": "Captions",
@@ -2731,6 +2732,10 @@ export const en = {
   "web.dashboard.students.material.addFirstPrefix": "Add materials in",
   "web.dashboard.students.material.materialsLinkLabel": "Materials",
   "web.dashboard.students.material.addFirstSuffix": "first.",
+  "web.dashboard.students.classNotes.title": "Notes from your classes",
+  "web.dashboard.students.classNotes.description":
+    "What you wrote with Quick note during a call. Each one opens its class.",
+  "web.dashboard.students.classNotes.empty": "None yet. In a call, Quick note saves a line here.",
   "web.dashboard.students.notes.title": "Private notes",
   "web.dashboard.students.notes.helpLabel": "Help on private notes",
   "web.dashboard.students.notes.helpText":

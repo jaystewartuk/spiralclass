@@ -623,7 +623,8 @@ export const fr = {
   "call.quickNotePlaceholder": "p. ex. pratiquer le subjonctif",
   "call.quickNoteSkill": "Compétence (facultatif)",
   "call.quickNoteSave": "Enregistrer la note",
-  "call.quickNoteSaved": "Ajoutée aux axes de travail de cet élève.",
+  "call.quickNoteSaved":
+    "Enregistrée. Vous la retrouverez sur la page de cet élève, dans « Notes de vos cours ».",
   "call.quickNoteError": "Impossible d'enregistrer la note. Veuillez réessayer.",
   "call.quickNoteClose": "Fermer",
   "call.captionsOn": "Sous-titres",
@@ -2716,6 +2717,11 @@ export const fr = {
   "web.dashboard.students.material.addFirstPrefix": "Ajoutez des supports dans",
   "web.dashboard.students.material.materialsLinkLabel": "Supports",
   "web.dashboard.students.material.addFirstSuffix": "d'abord.",
+  "web.dashboard.students.classNotes.title": "Notes de vos cours",
+  "web.dashboard.students.classNotes.description":
+    "Ce que vous avez écrit avec Note rapide pendant un appel. Chacune ouvre son cours.",
+  "web.dashboard.students.classNotes.empty":
+    "Aucune pour l'instant. Pendant un appel, Note rapide enregistre une ligne ici.",
   "web.dashboard.students.notes.title": "Notes privées",
   "web.dashboard.students.notes.helpLabel": "Aide sur les notes privées",
   "web.dashboard.students.notes.helpText":
