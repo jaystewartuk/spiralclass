@@ -632,7 +632,8 @@ export const esMX = {
   "call.quickNotePlaceholder": "p. ej. practicar el subjuntivo",
   "call.quickNoteSkill": "Habilidad (opcional)",
   "call.quickNoteSave": "Guardar nota",
-  "call.quickNoteSaved": "Guardada en las áreas de enfoque de este estudiante.",
+  "call.quickNoteSaved":
+    "Guardada. La encuentras en la página de este estudiante, en «Notas de tus clases».",
   "call.quickNoteError": "No se pudo guardar la nota. Inténtalo de nuevo.",
   "call.quickNoteClose": "Cerrar",
   "call.captionsOn": "Subtítulos",
@@ -2752,6 +2753,11 @@ export const esMX = {
   "web.dashboard.students.material.addFirstPrefix": "Agrega materiales en",
   "web.dashboard.students.material.materialsLinkLabel": "Materiales",
   "web.dashboard.students.material.addFirstSuffix": "primero.",
+  "web.dashboard.students.classNotes.title": "Notas de tus clases",
+  "web.dashboard.students.classNotes.description":
+    "Lo que escribiste con Nota rápida durante una llamada. Cada una abre su clase.",
+  "web.dashboard.students.classNotes.empty":
+    "Todavía ninguna. En una llamada, Nota rápida guarda una línea aquí.",
   "web.dashboard.students.notes.title": "Notas privadas",
   "web.dashboard.students.notes.helpLabel": "Ayuda sobre notas privadas",
   "web.dashboard.students.notes.helpText":

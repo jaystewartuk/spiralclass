@@ -80,7 +80,11 @@ live captions and post-call transcription cannot run there, whatever
    profile and the next pre-class brief
    ([lesson insights](lesson-insights-reports.md)). Enter saves, the field
    empties for the next one, and a category (default grammar) and a skill are
-   optional. The student never sees the control or the note.
+   optional. The student never sees the control or the note. She reads her
+   notes again on the student's page, under **Notes from your classes**
+   (newest class first, each opening its class, dismissed ones left out,
+   `lib/lesson-notes/class-notes.ts`), and the confirmation in the call says
+   so: the learning profile counts a note but never shows its words.
 9. Additional controls: leave/hang-up, minimize, picture-in-picture,
    camera-flip/swap, materials viewer, "go to chat" shortcut.
    - On a phone (below `sm`) the row is icons only and keeps microphone,
