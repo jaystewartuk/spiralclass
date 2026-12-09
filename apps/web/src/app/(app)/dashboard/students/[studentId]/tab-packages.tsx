@@ -1,4 +1,5 @@
 import type { Package, Teacher } from "@prisma/client";
+import type { AgreedPrice } from "@spiralclass/shared";
 import { formatInTimeZone } from "date-fns-tz";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -219,7 +220,7 @@ export async function PackagesTab({
     // package plus whatever this student has already been agreed for.
     prisma.teacherStudentTemplatePrice.findMany({
       where: { teacherId: teacher.id, studentId },
-      select: { templateId: true, priceMinorUnits: true },
+      select: { templateId: true, priceMinorUnits: true, cardPriceMinorUnits: true },
     }),
     prisma.override.findMany({
       where: { teacherId: teacher.id, targetType: "student", targetId: studentId },
@@ -248,9 +249,15 @@ export async function PackagesTab({
     pricePesos: String(minorUnitsToMajor(tpl.priceMinorUnits, currency)),
   }));
 
-  const agreedByTemplate: Record<string, number> = Object.fromEntries(
-    agreedPrices.map((row) => [row.templateId, row.priceMinorUnits]),
+  const agreedByTemplate: Record<string, AgreedPrice> = Object.fromEntries(
+    agreedPrices.map((row) => [
+      row.templateId,
+      { priceMinorUnits: row.priceMinorUnits, cardPriceMinorUnits: row.cardPriceMinorUnits },
+    ]),
   );
+  // The card price is asked only of a teacher who can take card payments —
+  // the same test the student's buy page uses to offer Stripe.
+  const cardRail = Boolean(teacher.stripeAccountId && teacher.stripeChargesEnabled);
 
   return (
     <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
@@ -346,6 +353,7 @@ export async function PackagesTab({
                 priceMinorUnits: tpl.priceMinorUnits,
               }))}
               current={agreedByTemplate}
+              cardRail={cardRail}
             />
           </CardContent>
         </Card>

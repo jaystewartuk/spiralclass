@@ -12286,6 +12286,18 @@
           "default": null
         },
         {
+          "name": "cardPriceMinorUnits",
+          "type": "Int",
+          "note": null,
+          "isPrimaryKey": false,
+          "isForeignKey": false,
+          "isUnique": false,
+          "isNotNull": false,
+          "isEnum": false,
+          "enumName": null,
+          "default": null
+        },
+        {
           "name": "currency",
           "type": "String",
           "note": null,

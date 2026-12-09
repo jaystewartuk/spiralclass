@@ -1,5 +1,10 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { priceForSeats, type Seats } from "@spiralclass/shared";
+import {
+  agreedPriceOnRail,
+  priceForSeats,
+  type AgreedPrice,
+  type Seats,
+} from "@spiralclass/shared";
 
 // Grandfathering, per package. ONE resolver, because the old flat column
 // was read in six places and displayed in four, and the display and the charge
@@ -17,7 +22,7 @@ import { priceForSeats, type Seats } from "@spiralclass/shared";
 // student row while checkout, reading the pairing row alone, charged the
 // catalog price. Resolve prices for a row, never for an identity.
 
-export type GrandfatheredPrices = ReadonlyMap<string, number>;
+export type GrandfatheredPrices = ReadonlyMap<string, AgreedPrice>;
 
 export const NO_GRANDFATHERED_PRICES: GrandfatheredPrices = new Map();
 
@@ -31,9 +36,14 @@ export async function grandfatheredPricesFor(
 ): Promise<GrandfatheredPrices> {
   const rows = await db.teacherStudentTemplatePrice.findMany({
     where: { teacherId, studentId },
-    select: { templateId: true, priceMinorUnits: true },
+    select: { templateId: true, priceMinorUnits: true, cardPriceMinorUnits: true },
   });
-  return new Map(rows.map((r) => [r.templateId, r.priceMinorUnits]));
+  return new Map(
+    rows.map((r) => [
+      r.templateId,
+      { priceMinorUnits: r.priceMinorUnits, cardPriceMinorUnits: r.cardPriceMinorUnits },
+    ]),
+  );
 }
 
 type PricedTemplate = {
@@ -48,9 +58,9 @@ type PricedTemplate = {
  * What this student pays for this package, on this rail, for this many people
  * — or null when the template is not sold for that many.
  *
- * An agreed price wins over the catalog price on BOTH rails — there is no
- * grandfathered transfer price, so the rail only matters when no agreed price
- * exists. Same call the flat column made.
+ * An agreed price wins over the catalog price on BOTH rails. Through Stripe
+ * it is the agreed card price when one is set, because Stripe takes its fee
+ * from a card payment and not from a transfer (`agreedPriceOnRail`).
  *
  * An agreed price is a price for ONE person (D-149): it was agreed for the
  * package as she has always bought it, so it never prices the package bought
@@ -64,5 +74,5 @@ export function effectivePriceMinorUnits(
   seats: Seats = 1,
 ): number | null {
   const agreed = seats === 1 ? prices.get(template.id) : undefined;
-  return agreed ?? priceForSeats(template, seats, method);
+  return agreed ? agreedPriceOnRail(agreed, method) : priceForSeats(template, seats, method);
 }

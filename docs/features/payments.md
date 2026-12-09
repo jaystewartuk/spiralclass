@@ -95,6 +95,14 @@ instrument its student was shown. There is one kind:
 2. A **grandfathered custom price** on the teacher–student pairing replaces a
    one-person price on both rails (`effectivePriceMinorUnits`,
    `lib/payments/grandfathered-prices.ts`); it never prices a package for two.
+   A teacher who takes card payments may also agree a **card price** for the
+   same package: Stripe takes its fee from a card payment, so the same agreed
+   price reached her lower by card than over Wise. Through Stripe the card
+   price is charged when set; a transfer always charges the agreed price
+   (`agreedPriceOnRail`, `packages/shared/src/agreed-price.ts`). Her form names
+   Stripe as the one charging the fee and links Stripe's prices; it quotes no
+   rate. A save that leaves the card field out leaves a stored card price as
+   it is.
    It is resolved through `purchasingLinkFor`
    (`lib/students/identity.ts`) — the oldest non-archived pairing in the
    student's identity set — and every surface that shows a price resolves it

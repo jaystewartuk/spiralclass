@@ -2724,6 +2724,11 @@ export const fr = {
     "Visibles uniquement par vous — jamais montrées à l'élève.",
   "web.dashboard.students.price.customPrice": "Prix personnalisé ({currency})",
   "web.dashboard.students.price.pricePlaceholder": "Ex. 1500",
+  "web.dashboard.students.price.cardPrice":
+    "S'il paie par carte via Stripe ({currency}, facultatif)",
+  "web.dashboard.students.price.cardPriceHint":
+    "Stripe prélève sa commission sur un paiement par carte : le même prix vous arrive donc plus bas par carte que par Wise. Pour recevoir ce qui a été convenu, fixez un prix par carte ; laissez-le vide pour appliquer aussi le prix convenu par carte.",
+  "web.dashboard.students.price.cardNeedsAgreed": "Fixez d'abord le prix convenu",
   "web.dashboard.students.price.appliedHint":
     "Appliqué au prochain achat de ce forfait. Laissez-en un vide pour lui facturer votre prix normal.",
   "web.dashboard.students.price.perPackageHint":

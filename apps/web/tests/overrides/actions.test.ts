@@ -80,6 +80,8 @@ type FakeState = {
   notifications: NotificationRow[];
   // Grandfathering, keyed `${studentId}:${templateId}`.
   agreedPrices: Map<string, number>;
+  /** Agreed card prices, keyed like `agreedPrices`; absent means none set. */
+  agreedCardPrices: Map<string, number>;
 };
 
 const state: FakeState = {
@@ -89,6 +91,7 @@ const state: FakeState = {
   overrides: [],
   notifications: [],
   agreedPrices: new Map(),
+  agreedCardPrices: new Map(),
 };
 
 function freshState() {
@@ -98,6 +101,7 @@ function freshState() {
   state.overrides.length = 0;
   state.notifications.length = 0;
   state.agreedPrices.clear();
+  state.agreedCardPrices.clear();
 
   state.bookings.set(BOOKING_ID, {
     id: BOOKING_ID,
@@ -320,17 +324,27 @@ vi.mock("@/lib/prisma", () => {
     override: { create: overrideCreate },
     teacherStudent: { update: teacherStudentUpdate },
     teacherStudentTemplatePrice: {
+      // Create when the row is new, update when it exists — the way Prisma
+      // does, so a field the update leaves out is really left alone.
       upsert: async ({
         where,
         create,
+        update,
       }: {
         where: Record<string, never>;
         create: Record<string, unknown>;
+        update: Record<string, unknown>;
       }) => {
         const w = (where as Record<string, { studentId: string; templateId: string }>)
           .teacherId_studentId_templateId;
-        state.agreedPrices.set(`${w.studentId}:${w.templateId}`, create.priceMinorUnits as number);
-        return create;
+        const key = `${w.studentId}:${w.templateId}`;
+        const data = state.agreedPrices.has(key) ? update : create;
+        state.agreedPrices.set(key, data.priceMinorUnits as number);
+        if ("cardPriceMinorUnits" in data) {
+          if (data.cardPriceMinorUnits === null) state.agreedCardPrices.delete(key);
+          else state.agreedCardPrices.set(key, data.cardPriceMinorUnits as number);
+        }
+        return data;
       },
       deleteMany: async ({ where }: { where: { studentId: string; templateId?: string } }) => {
         for (const key of [...state.agreedPrices.keys()]) {
@@ -338,6 +352,7 @@ vi.mock("@/lib/prisma", () => {
           if (studentId !== where.studentId) continue;
           if (where.templateId && templateId !== where.templateId) continue;
           state.agreedPrices.delete(key);
+          state.agreedCardPrices.delete(key);
         }
         return { count: 0 };
       },
@@ -359,7 +374,11 @@ vi.mock("@/lib/prisma", () => {
         findMany: async ({ where }: { where: { studentId: string } }) =>
           [...state.agreedPrices.entries()]
             .filter(([key]) => key.split(":")[0] === where.studentId)
-            .map(([key, priceMinorUnits]) => ({ templateId: key.split(":")[1], priceMinorUnits })),
+            .map(([key, priceMinorUnits]) => ({
+              templateId: key.split(":")[1],
+              priceMinorUnits,
+              cardPriceMinorUnits: state.agreedCardPrices.get(key) ?? null,
+            })),
       },
       override: { create: overrideCreate },
       // Entitlement gate (custom price is Pro-only): an active subscription so
@@ -915,8 +934,107 @@ describe("updateBookingLanguageOverrideAction", () => {
 });
 
 describe("setStudentCustomPrice", () => {
-  const prices = (rows: Array<{ templateId: string; minorUnits: number | null }>) =>
-    JSON.stringify(rows);
+  const prices = (
+    rows: Array<{ templateId: string; minorUnits: number | null; cardMinorUnits?: number | null }>,
+  ) => JSON.stringify(rows);
+  const KEY = `${STUDENT_ID}:${TEMPLATE_ID}`;
+
+  // A teacher agreed 1,300 over Wise; by card, Stripe's fee came out of it.
+  // She now agrees a card price beside it, and both are kept and audited.
+  it("sets an agreed card price beside the agreed price, and audits both", async () => {
+    const result = await setStudentCustomPrice(
+      undefined,
+      form({
+        studentId: STUDENT_ID,
+        pricesJson: prices([
+          { templateId: TEMPLATE_ID, minorUnits: 130000, cardMinorUnits: 136000 },
+        ]),
+        reason: "Precio por Wise; con tarjeta cubre la comisión de Stripe",
+      }),
+    );
+    expect(result?.ok).toBeTruthy();
+    expect(state.agreedPrices.get(KEY)).toBe(130000);
+    expect(state.agreedCardPrices.get(KEY)).toBe(136000);
+    expect(state.overrides[0]).toMatchObject({
+      beforeJson: { pricesByTemplate: {}, cardPricesByTemplate: {} },
+      afterJson: {
+        pricesByTemplate: { [TEMPLATE_ID]: 130000 },
+        cardPricesByTemplate: { [TEMPLATE_ID]: 136000 },
+      },
+    });
+  });
+
+  it("clears the card price when its entry is null, keeping the agreed price", async () => {
+    state.agreedPrices.set(KEY, 130000);
+    state.agreedCardPrices.set(KEY, 136000);
+    await setStudentCustomPrice(
+      undefined,
+      form({
+        studentId: STUDENT_ID,
+        pricesJson: prices([{ templateId: TEMPLATE_ID, minorUnits: 130000, cardMinorUnits: null }]),
+        reason: "Mismo precio con tarjeta",
+      }),
+    );
+    expect(state.agreedPrices.get(KEY)).toBe(130000);
+    expect(state.agreedCardPrices.has(KEY)).toBe(false);
+    expect(state.overrides[0].afterJson).toMatchObject({ cardPricesByTemplate: {} });
+  });
+
+  // A form rendered without the card field (no card rail, or a page loaded
+  // before this field shipped) must not erase a card price it never showed.
+  it("leaves a stored card price alone when the form did not send one", async () => {
+    state.agreedPrices.set(KEY, 130000);
+    state.agreedCardPrices.set(KEY, 136000);
+    await setStudentCustomPrice(
+      undefined,
+      form({
+        studentId: STUDENT_ID,
+        pricesJson: prices([{ templateId: TEMPLATE_ID, minorUnits: 125000 }]),
+        reason: "Ajuste del precio por Wise",
+      }),
+    );
+    expect(state.agreedPrices.get(KEY)).toBe(125000);
+    expect(state.agreedCardPrices.get(KEY)).toBe(136000);
+    expect(state.overrides[0].afterJson).toMatchObject({
+      cardPricesByTemplate: { [TEMPLATE_ID]: 136000 },
+    });
+  });
+
+  it("drops the card price with the agreed price it belongs to", async () => {
+    state.agreedPrices.set(KEY, 130000);
+    state.agreedCardPrices.set(KEY, 136000);
+    await setStudentCustomPrice(
+      undefined,
+      form({
+        studentId: STUDENT_ID,
+        pricesJson: prices([{ templateId: TEMPLATE_ID, minorUnits: null, cardMinorUnits: 136000 }]),
+        reason: "Vuelve al precio normal",
+      }),
+    );
+    expect(state.agreedPrices.has(KEY)).toBe(false);
+    expect(state.agreedCardPrices.has(KEY)).toBe(false);
+    expect(state.overrides[0].afterJson).toMatchObject({
+      pricesByTemplate: {},
+      cardPricesByTemplate: {},
+    });
+  });
+
+  it("rejects a non-integer or negative card price", async () => {
+    for (const bad of [-1, 1.5]) {
+      const result = await setStudentCustomPrice(
+        undefined,
+        form({
+          studentId: STUDENT_ID,
+          pricesJson: prices([
+            { templateId: TEMPLATE_ID, minorUnits: 130000, cardMinorUnits: bad },
+          ]),
+          reason: "Bad card input",
+        }),
+      );
+      expect(result?.error).toBeTruthy();
+    }
+    expect(state.overrides).toHaveLength(0);
+  });
 
   it("sets an agreed price for one package + writes override row", async () => {
     const result = await setStudentCustomPrice(

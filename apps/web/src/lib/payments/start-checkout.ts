@@ -246,8 +246,9 @@ export async function startCheckout(args: StartCheckoutArgs): Promise<StartCheck
   }
 
   // Grandfathering: an agreed price for THIS package wins over the
-  // catalog price, for both rails (no separate grandfathered Wise price —
-  // "rare * rare", added only if a real teacher asks). Per package since
+  // catalog price, on both rails. Through Stripe it is the agreed card price
+  // when the teacher set one, since Stripe's fee comes out of a card payment
+  // and not out of a transfer (packages/shared/src/agreed-price.ts). Per package since
   // 2026-09-01: the flat column this replaces applied one number to whichever
   // package the student picked, so a student held at an old 4-class price
   // could buy the 20-class package at it.

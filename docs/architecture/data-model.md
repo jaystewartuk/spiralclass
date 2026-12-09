@@ -1,6 +1,6 @@
 # Data model
 
-82 models, 10 migrations, 128 indexes and 23 unique constraints of PostgreSQL,
+82 models, 11 migrations, 128 indexes and 23 unique constraints of PostgreSQL,
 reached through Prisma, hosted on Neon. The schema
 (`apps/web/prisma/schema.prisma`) is heavily commented and is the authority;
 this document covers the decisions a reader cannot recover by reading columns.

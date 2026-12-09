@@ -2760,6 +2760,10 @@ export const esMX = {
     "Visibles sólo para ti — nunca se le muestran al alumno.",
   "web.dashboard.students.price.customPrice": "Precio personalizado ({currency})",
   "web.dashboard.students.price.pricePlaceholder": "Ej. 1500",
+  "web.dashboard.students.price.cardPrice": "Si paga con tarjeta por Stripe ({currency}, opcional)",
+  "web.dashboard.students.price.cardPriceHint":
+    "Stripe descuenta su comisión de un pago con tarjeta, así que el mismo precio te llega menor con tarjeta que por Wise. Para recibir lo que acordaron, pon un precio con tarjeta; déjalo vacío para cobrar el precio acordado también con tarjeta.",
+  "web.dashboard.students.price.cardNeedsAgreed": "Primero pon el precio acordado",
   "web.dashboard.students.price.appliedHint":
     "Se aplica a la próxima compra de ese paquete. Deja uno vacío para cobrarle tu precio normal.",
   "web.dashboard.students.price.perPackageHint":

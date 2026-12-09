@@ -183,7 +183,12 @@ export async function mergeRosterStudents(
       // does that in one statement: rows the keeper already has are left alone.
       const dupPrices = await tx.teacherStudentTemplatePrice.findMany({
         where: { teacherId, studentId: dup.id },
-        select: { templateId: true, priceMinorUnits: true, currency: true },
+        select: {
+          templateId: true,
+          priceMinorUnits: true,
+          cardPriceMinorUnits: true,
+          currency: true,
+        },
       });
       if (dupPrices.length > 0) {
         await tx.teacherStudentTemplatePrice.createMany({
@@ -192,6 +197,7 @@ export async function mergeRosterStudents(
             studentId: keep.id,
             templateId: r.templateId,
             priceMinorUnits: r.priceMinorUnits,
+            cardPriceMinorUnits: r.cardPriceMinorUnits,
             currency: r.currency,
           })),
           skipDuplicates: true,

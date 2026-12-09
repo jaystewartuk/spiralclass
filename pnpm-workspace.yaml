@@ -62,7 +62,9 @@ overrides:
   # 2026-10-25: transitive-only, no workspace dependency involved. dompurify is
   # posthog-js's; body-parser is inngest > express's (the 1.x line, which has a
   # patched release).
-  dompurify@<3.4.17: "3.4.17" # DOMPurify SAFE_FOR_TEMPLATES bypass (critical) and IN_PLACE (high), patched in 3.4.17
+  # Widened 2026-12-08, <3.4.17 -> <3.5.0: GHSA-hrxw-jjj6-2g2j (nested <form>
+  # reassembling a template expression) reaches the 3.4.17 this pin installed.
+  dompurify@<3.5.0: "3.5.0" # SAFE_FOR_TEMPLATES bypasses (critical, high) and IN_PLACE (high), patched in 3.5.0
   body-parser@<1.20.9: "1.20.9" # GHSA-27r3-jxmh-p828
   # zod's 4.x line, which is better-auth's. Scoped to the two parents that
   # resolve it, NOT `zod@>=4.0.0`: a range selector also rewrites the optional

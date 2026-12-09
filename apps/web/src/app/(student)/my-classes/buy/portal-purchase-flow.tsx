@@ -14,6 +14,8 @@ import { formatMinorUnits } from "@/lib/money";
 import {
   offersTwoPerson,
   priceForSeats,
+  agreedPriceOnRail,
+  type AgreedPrice,
   type PayoutInstrument,
   type Seats,
 } from "@spiralclass/shared";
@@ -54,8 +56,9 @@ type Template = {
 // to "which package, which rail" because identity comes from the session.
 //
 // grandfathering: when this student has an agreed price for a package,
-// the server charges it regardless of catalog price — so display it too (for
-// both rails; there's no separate grandfathered Wise price).
+// the server charges it regardless of catalog price — so display it too, on
+// the rail selected: an agreed card price, when set, is what Stripe charges
+// (agreedPriceOnRail, the rule checkout charges by).
 //
 // Per package since 2026-09-01. The flat number this replaces was applied to
 // EVERY row of this list, so a student grandfathered at an old 4-class price
@@ -77,7 +80,7 @@ export function PortalPurchaseFlow({
   // returning students "$1,850.00 MXN".
   currency: string;
   /** Agreed price per template id. A missing key means the catalog price. */
-  agreedPrices: Record<string, number>;
+  agreedPrices: Record<string, AgreedPrice>;
   stripeReady: boolean;
   // Already filtered to the offerable ones by the page (enabled, detail on
   // file, currency-compatible) — this component renders what it is given.
@@ -135,10 +138,14 @@ export function PortalPurchaseFlow({
 
   // An agreed price is a price for one person — it never prices a package for
   // two, the same rule the server charges by (effectivePriceMinorUnits).
-  const agreedFor = (tpl: Template): number | undefined =>
+  const agreedFor = (tpl: Template): AgreedPrice | undefined =>
     seats === 1 ? agreedPrices[tpl.id] : undefined;
   const catalogPrice = (tpl: Template, m: Method): number => priceForSeats(tpl, seats, m) ?? 0;
-  const effectivePrice = (tpl: Template): number => agreedFor(tpl) ?? catalogPrice(tpl, method);
+  const priceOn = (tpl: Template, m: Method): number => {
+    const agreed = agreedFor(tpl);
+    return agreed ? agreedPriceOnRail(agreed, m) : catalogPrice(tpl, m);
+  };
+  const effectivePrice = (tpl: Template): number => priceOn(tpl, method);
 
   if (clientSecret && stripePromise) {
     return (
@@ -235,10 +242,10 @@ export function PortalPurchaseFlow({
         {visibleTemplates.map((tpl) => {
           const price = effectivePrice(tpl);
           const agreed = agreedFor(tpl);
-          const transferPrice = catalogPrice(tpl, "manual_transfer");
-          // The transfer saving is a property of the CATALOG price split, so
-          // it is meaningless once an agreed price overrides both rails.
-          const savings = agreed === undefined ? catalogPrice(tpl, "stripe") - transferPrice : 0;
+          // What a transfer saves over a card, under whichever price applies:
+          // the catalog split, or the agreed price against an agreed card price.
+          const transferPrice = priceOn(tpl, "manual_transfer");
+          const savings = priceOn(tpl, "stripe") - transferPrice;
           const hasTransferDiscount = transferReady && savings > 0;
           const checked = tpl.id === selected.id;
           return (
