@@ -1123,6 +1123,10 @@ model TeacherStudentTemplatePrice {
   studentId     String   @map("student_id") @db.Uuid
   templateId    String   @map("template_id") @db.Uuid
   priceMinorUnits Int      @map("price_minor_units")
+  // The agreed price when the student pays through Stripe, which takes its fee
+  // from the payment; null charges `priceMinorUnits` on every rail. Read only
+  // through `agreedPriceOnRail` (packages/shared/src/agreed-price.ts).
+  cardPriceMinorUnits Int? @map("card_price_minor_units")
   // Denomination recorded explicitly rather than inferred from the teacher's
   // current pricing currency, which she can change afterwards.
   currency      String   @default("MXN")

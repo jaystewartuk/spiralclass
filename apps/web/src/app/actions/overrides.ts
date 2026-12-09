@@ -543,15 +543,20 @@ export async function waiveCancellation(
 
 // ---------- set_custom_price ----------
 
+const minorUnitsField = z
+  .number()
+  .int()
+  .min(0)
+  .max(100_000_000 - 1);
+
 const templatePriceSchema = z.object({
   templateId: z.string().uuid(),
   // null clears this package's agreed price; a number sets it. Minor units.
-  minorUnits: z
-    .number()
-    .int()
-    .min(0)
-    .max(100_000_000 - 1)
-    .nullable(),
+  minorUnits: minorUnitsField.nullable(),
+  // The agreed price through Stripe (packages/shared/src/agreed-price.ts):
+  // null clears it, so the agreed price applies by card too. ABSENT leaves it
+  // as stored, so a form rendered before this field existed cannot erase one.
+  cardMinorUnits: minorUnitsField.nullable().optional(),
 });
 
 const customPriceSchema = z.object({
@@ -631,15 +636,27 @@ export async function setStudentCustomPrice(
 
   const before = await prisma.teacherStudentTemplatePrice.findMany({
     where: { teacherId: teacher.id, studentId: parsed.data.studentId },
-    select: { templateId: true, priceMinorUnits: true },
+    select: { templateId: true, priceMinorUnits: true, cardPriceMinorUnits: true },
   });
   const beforeMap: Record<string, number> = Object.fromEntries(
     before.map((r) => [r.templateId, r.priceMinorUnits]),
   );
+  const beforeCardMap: Record<string, number> = Object.fromEntries(
+    before.flatMap((r) =>
+      r.cardPriceMinorUnits === null ? [] : [[r.templateId, r.cardPriceMinorUnits]],
+    ),
+  );
   const afterMap: Record<string, number> = { ...beforeMap };
+  const afterCardMap: Record<string, number> = { ...beforeCardMap };
   for (const p of parsed.data.prices) {
-    if (p.minorUnits === null) delete afterMap[p.templateId];
-    else afterMap[p.templateId] = p.minorUnits;
+    if (p.minorUnits === null) {
+      delete afterMap[p.templateId];
+      delete afterCardMap[p.templateId];
+      continue;
+    }
+    afterMap[p.templateId] = p.minorUnits;
+    if (p.cardMinorUnits === null) delete afterCardMap[p.templateId];
+    else if (p.cardMinorUnits !== undefined) afterCardMap[p.templateId] = p.cardMinorUnits;
   }
 
   await prisma.$transaction(async (tx) => {
@@ -670,9 +687,14 @@ export async function setStudentCustomPrice(
           studentId: parsed.data.studentId,
           templateId: p.templateId,
           priceMinorUnits: p.minorUnits,
+          cardPriceMinorUnits: p.cardMinorUnits ?? null,
           currency: currencyForTeacher(teacher),
         },
-        update: { priceMinorUnits: p.minorUnits, currency: currencyForTeacher(teacher) },
+        update: {
+          priceMinorUnits: p.minorUnits,
+          ...(p.cardMinorUnits !== undefined && { cardPriceMinorUnits: p.cardMinorUnits }),
+          currency: currencyForTeacher(teacher),
+        },
       });
     }
     await tx.override.create({
@@ -685,8 +707,9 @@ export async function setStudentCustomPrice(
         // Per-package from 2026-09-01. Audit rows written before that date
         // carry a flat `customPriceMinorUnits` instead — both shapes live in
         // this table on purpose, and neither is rewritten.
-        beforeJson: { pricesByTemplate: beforeMap },
-        afterJson: { pricesByTemplate: afterMap },
+        // `cardPricesByTemplate` from 2026-12-09: the agreed card prices.
+        beforeJson: { pricesByTemplate: beforeMap, cardPricesByTemplate: beforeCardMap },
+        afterJson: { pricesByTemplate: afterMap, cardPricesByTemplate: afterCardMap },
       },
     });
   });

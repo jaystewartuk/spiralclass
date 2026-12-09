@@ -60,6 +60,7 @@ export * from "./reorder";
 export * from "./booking-page";
 export * from "./class-offering";
 export * from "./two-person";
+export * from "./agreed-price";
 export * from "./referrals";
 export * from "./brand/mark";
 export * from "./brand/name";

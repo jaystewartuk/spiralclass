@@ -43,7 +43,12 @@ function fakeDb(
     pendingDeletion?: boolean;
     pendingDeletionIds?: string[];
     /** teacher overrides agreed prices sitting on the DUPLICATE's pairing. */
-    dupPrices?: { templateId: string; priceMinorUnits: number; currency: string }[];
+    dupPrices?: {
+      templateId: string;
+      priceMinorUnits: number;
+      cardPriceMinorUnits: number | null;
+      currency: string;
+    }[];
   } = {},
 ) {
   const keep = opts.keep === undefined ? student(KEEP) : opts.keep;
@@ -188,8 +193,18 @@ describe("mergeRosterStudents — happy path", () => {
   it("moves the duplicate's agreed prices onto the keeper", async () => {
     const { db, tx } = fakeDb({
       dupPrices: [
-        { templateId: "tpl-4", priceMinorUnits: 130_000, currency: "MXN" },
-        { templateId: "tpl-20", priceMinorUnits: 600_000, currency: "MXN" },
+        {
+          templateId: "tpl-4",
+          priceMinorUnits: 130_000,
+          cardPriceMinorUnits: 136_000,
+          currency: "MXN",
+        },
+        {
+          templateId: "tpl-20",
+          priceMinorUnits: 600_000,
+          cardPriceMinorUnits: null,
+          currency: "MXN",
+        },
       ],
     });
     expect((await mergeRosterStudents(input, db)).ok).toBe(true);
@@ -197,10 +212,19 @@ describe("mergeRosterStudents — happy path", () => {
     const createMany = tx.teacherStudentTemplatePrice.createMany as ReturnType<typeof vi.fn>;
     expect(createMany).toHaveBeenCalledTimes(1);
     const arg = createMany.mock.calls[0][0] as {
-      data: { studentId: string; templateId: string; priceMinorUnits: number }[];
+      data: {
+        studentId: string;
+        templateId: string;
+        priceMinorUnits: number;
+        cardPriceMinorUnits: number | null;
+      }[];
       skipDuplicates: boolean;
     };
     expect(arg.data.map((r) => r.templateId).sort()).toEqual(["tpl-20", "tpl-4"]);
+    // The agreed card price moves with its agreed price, or a merge would
+    // quietly put Stripe's fee back on the teacher.
+    expect(arg.data.find((r) => r.templateId === "tpl-4")?.cardPriceMinorUnits).toBe(136_000);
+    expect(arg.data.find((r) => r.templateId === "tpl-20")?.cardPriceMinorUnits).toBeNull();
     expect(arg.data.every((r) => r.studentId === KEEP)).toBe(true);
     // The keeper's own agreed price wins — it is attached to the surviving
     // identity — so rows it already has are left alone rather than overwritten.

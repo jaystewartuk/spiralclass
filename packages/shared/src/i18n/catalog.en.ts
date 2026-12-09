@@ -2738,6 +2738,10 @@ export const en = {
   "web.dashboard.students.notes.description": "Visible only to you — never shown to the student.",
   "web.dashboard.students.price.customPrice": "Custom price ({currency})",
   "web.dashboard.students.price.pricePlaceholder": "E.g. 1500",
+  "web.dashboard.students.price.cardPrice": "If paid by card through Stripe ({currency}, optional)",
+  "web.dashboard.students.price.cardPriceHint":
+    "Stripe takes its fee out of a card payment, so the same price reaches you lower by card than over Wise. To keep what you agreed, set a card price; leave it empty to charge the agreed price by card too.",
+  "web.dashboard.students.price.cardNeedsAgreed": "Set the agreed price first",
   "web.dashboard.students.price.appliedHint":
     "Applied to the next purchase of that package. Leave one empty to charge your regular price for it.",
   "web.dashboard.students.price.perPackageHint":
