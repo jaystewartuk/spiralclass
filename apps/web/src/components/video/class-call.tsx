@@ -43,6 +43,7 @@ import {
   CONNECTING_ESCAPE_HATCH_MS,
 } from "@/lib/video/call-connection";
 import { guardAudioPlaybackResume } from "@/lib/video/audio-playback";
+import { disconnectAndRelease } from "@/lib/video/leave-room";
 import { startCallRecording, stopCallRecording } from "@/app/actions/call-recording";
 import { useCaptionFeed, useRoomCaptionsEnabled } from "@/lib/captions/use-caption-feed";
 import { useBrowserCaptions } from "@/lib/captions/use-browser-captions";
@@ -493,7 +494,7 @@ export function ClassCall({
       "call_ended",
       analyticsProps({ durationSeconds, endReason: "left", bothPartiesPresent: remoteCount > 0 }),
     );
-    roomRef.current?.disconnect();
+    if (roomRef.current) void disconnectAndRelease(roomRef.current);
     onLeave?.();
     router.push(backHref);
   }, [
@@ -759,7 +760,7 @@ export function ClassCall({
         // this teardown is ours, and the failure is already reported below.
         if (timedOut) {
           leavingRef.current = true;
-          room.disconnect();
+          void disconnectAndRelease(room);
         }
         if (!cancelled) {
           setStatus("error");
@@ -834,7 +835,7 @@ export function ClassCall({
 
     return () => {
       cancelled = true;
-      room.disconnect();
+      void disconnectAndRelease(room);
       roomRef.current = null;
       setRoom(null);
     };
