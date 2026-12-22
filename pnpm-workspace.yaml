@@ -78,7 +78,10 @@ overrides:
   # Reached only through livekit-activity-cli > ink.
   ws@>=8.0.0 <8.23.0: "8.23.0" # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr
   ws@>=7.0.0 <7.5.14: "7.5.14" # GHSA-96hv-2xvq-fx4p, GHSA-37g9-w4hg-h9qr
-  vite@<=6.4.3: "6.4.4" # GHSA-fx2h-pf6j-xcff, GHSA-587h-7wmj-h5pm (better-auth's optional vitest peer chain)
+  # Widened 2026-12-20, <=6.4.3 -> <6.4.6: GHSA-p4f5-76q4-ffq7 (critical, network-
+  # exposed dev server RCE) reaches the 6.4.4 this pin installed, via
+  # @sentry/nextjs > @sentry/cloudflare and better-auth > vitest.
+  vite@<6.4.6: "6.4.6" # GHSA-fx2h-pf6j-xcff, GHSA-587h-7wmj-h5pm, GHSA-p4f5-76q4-ffq7
   # 2026-07-21 high-severity audit sweep: transitive-only findings, no direct
   # workspace dependency involved — same fix mechanism as the 2026-07-20 sweep.
   "@opentelemetry/propagator-jaeger@<2.9.0": "2.10.0" # GHSA-45rx-2jwx-cxfr
