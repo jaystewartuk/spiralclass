@@ -82,6 +82,12 @@ overrides:
   # exposed dev server RCE) reaches the 6.4.4 this pin installed, via
   # @sentry/nextjs > @sentry/cloudflare and better-auth > vitest.
   vite@<6.4.6: "6.4.6" # GHSA-fx2h-pf6j-xcff, GHSA-587h-7wmj-h5pm, GHSA-p4f5-76q4-ffq7
+  # 2026-12-24: high advisories that reached main after #326's checks passed
+  # and turned main's audit red, so #327 never reached a deploy. Each is a
+  # transitive dependency, pinned exactly to its first patched release (mysql2
+  # is widened in place below).
+  parse5@>=8.0.0 <8.1.1: "8.1.1" # GHSA-wp8c-jm64-5g84 (jsdom, tests only)
+  es-toolkit@>=1.26.0 <1.53.1: "1.53.1" # GHSA-mc5p-3gj7-h877 (recharts, ink)
   # 2026-07-21 high-severity audit sweep: transitive-only findings, no direct
   # workspace dependency involved — same fix mechanism as the 2026-07-20 sweep.
   "@opentelemetry/propagator-jaeger@<2.9.0": "2.10.0" # GHSA-45rx-2jwx-cxfr
@@ -211,7 +217,10 @@ overrides:
   # 3.22.0 patches it and nothing here calls mysql2, so forcing it forward
   # cannot regress a code path this repo has. Exact pin, not ">=3.22.0", per the
   # 2026-07-20 note above.
-  mysql2@<3.22.0: "3.24.3" # GHSA-3f6p-5ww8-9rcr
+  # Widened 2026-12-24, <3.22.0 -> <3.25.0: GHSA-f763-mv98-7rv9 (SQL injection
+  # under NO_BACKSLASH_ESCAPES) reaches the 3.24.3 this pin installed, also via
+  # better-auth's optional mysql2 peer. 3.24.7 never shipped as stable, so 3.25.0.
+  mysql2@<3.25.0: "3.25.0" # GHSA-3f6p-5ww8-9rcr, GHSA-f763-mv98-7rv9
   # 2026-09-09 sweep, run when Dependabot alerts were switched on for the public
   # repo and reported eight findings the gate's audit step never had to see:
   # it grades `--prod --audit-level high`, and these are moderate, dev-tree, or
