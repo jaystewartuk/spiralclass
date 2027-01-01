@@ -148,7 +148,7 @@ jobs:
           echo "DIFF_COVERAGE_BASE=$BEFORE" >> "$GITHUB_ENV"
           echo "Diffing against $BEFORE — the commit this push moved main from."
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         # No `version:` — pnpm/action-setup reads `packageManager` from
         # package.json. The repository states its own tool versions and the
         # workflow does not get a second opinion; two places to bump is one
@@ -174,7 +174,7 @@ jobs:
           echo "NODE_VERSION=$major" >> "$GITHUB_ENV"
           echo "Node $major, from the Dockerfile."
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           # Round-trips the pnpm store through the Actions cache. On a
