@@ -30,7 +30,7 @@
 #     warns on anything else (#102).
 # apps/web/tests/config/node-version.test.ts holds both, so moving past 24 fails
 # there, naming the reason, rather than at a production deploy.
-FROM node:24-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS base
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS base
 # Prisma's engine postinstall probes libssl to pick the right query-engine
 # binary; node:24-slim doesn't ship it, so without this it silently guesses
 # openssl-1.1.x, which can mismatch the engine actually bundled and fail at
